@@ -571,7 +571,11 @@
                 </div>
               </div>
               <div class="col-12"><label class="form-label fw-bold">รายละเอียดเพิ่มเติม / ผลการตรวจสอบ</label><textarea id="ssNotes" class="form-control" rows="2"></textarea></div>
-              <div class="col-12"><label class="form-label fw-bold">แนบรูปภาพประกอบ</label><input type="file" id="ssImageFile" class="form-control" accept="image/*"><div id="ssCurrentImagePreview" class="mt-2 small"></div></div>
+              <div class="col-12">
+                <label class="form-label fw-bold">แนบรูปภาพประกอบ <span class="text-muted small fw-normal">(เลือกได้สูงสุด 4 รูป)</span></label>
+                <input type="file" id="ssImageFile" class="form-control" accept="image/*" multiple onchange="previewSupportImages(this)">
+                <div id="ssCurrentImagePreview" class="mt-2 d-flex flex-wrap gap-2 small"></div>
+              </div>
             </div>
           </form>
         </div>
@@ -1317,7 +1321,11 @@
         const badge = r.supportLinkage==='ความเชื่อมโยงยาเสพติด' ? `<span class="badge bg-warning text-dark">ความเชื่อมโยงยาเสพติด</span>` : r.supportLinkage==='ความเชื่อมโยงความมั่นคง' ? `<span class="badge bg-danger">ความเชื่อมโยงความมั่นคง</span>` : `<span class="badge bg-success">ไม่มีความเชื่อมโยง</span>`;
         const cleanNote = String(r.details||'').replace(/^\[(ความเชื่อมโยงยาเสพติด|ความเชื่อมโยงความมั่นคง|ไม่มีความเชื่อมโยง)\]\s*/, '').trim() || '-';
         const mapBtn = r.supportCoords ? ` <a href="https://maps.google.com/?q=${encodeURIComponent(r.supportCoords)}" target="_blank" class="badge bg-primary text-decoration-none ms-1"><i class="fa-solid fa-map-pin"></i> แผนที่</a>` : '';
-        return `<tr><td>${i+1}</td><td class="text-nowrap">${r.dateDisplay}</td><td class="text-nowrap">${formatTimeDisplay(r.time)} น.</td><td>${r.location||'-'}${mapBtn}</td><td>${badge}</td><td><small>${cleanNote}</small></td><td class="text-center">${r.imageUrl?`<a href="${r.imageUrl}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-image"></i></a>`:'-'}</td><td class="text-center text-nowrap admin-only-action ${adminCls}"><button class="btn btn-sm btn-warning me-1" onclick="openEditSupportSiteModal(${r.rowNumber})"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-danger" onclick="confirmDelete(${r.rowNumber})"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+        const imgUrls = parseImageUrls(r.imageUrl);
+        const imgBtns = imgUrls.length
+          ? imgUrls.map((u, idx) => `<a href="${u}" target="_blank" class="btn btn-sm btn-outline-primary me-1 mb-1" title="ดูรูปที่ ${idx + 1}"><i class="fa-solid fa-image"></i>${imgUrls.length > 1 ? ` ${idx + 1}` : ''}</a>`).join('')
+          : '-';
+        return `<tr><td>${i+1}</td><td class="text-nowrap">${r.dateDisplay}</td><td class="text-nowrap">${formatTimeDisplay(r.time)} น.</td><td>${r.location||'-'}${mapBtn}</td><td>${badge}</td><td><small>${cleanNote}</small></td><td class="text-center">${imgBtns}</td><td class="text-center text-nowrap admin-only-action ${adminCls}"><button class="btn btn-sm btn-warning me-1" onclick="openEditSupportSiteModal(${r.rowNumber})"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-danger" onclick="confirmDelete(${r.rowNumber})"><i class="fa-solid fa-trash"></i></button></td></tr>`;
       }).join('');
     }
 
@@ -1432,6 +1440,36 @@
       supportSiteModalInstance.show();
     }
 
+    function parseImageUrls(rawUrl) {
+      if (!rawUrl) return [];
+      return String(rawUrl)
+      .split(',')
+      .map(u => u.trim())
+      .filter(u => u.startsWith('http'));
+    }
+
+    function previewSupportImages(input) {
+      const preview = document.getElementById('ssCurrentImagePreview');
+      const existingUrls = parseImageUrls(document.getElementById('ssExistingImageUrl').value);
+      const files = Array.from(input.files || []);
+      if (files.length > 4) {
+      alert('สามารถเลือกรูปภาพได้สูงสุดไม่เกิน 4 รูปครับ ระบบจะใช้เฉพาะ 4 รูปแรก');
+    }
+      const limited = files.slice(0, 4);
+      let html = '';
+      if (existingUrls.length) {
+      html += `<div class="w-100 text-muted">รูปเดิมที่บันทึกไว้ (${existingUrls.length} รูป) — หากเลือกไฟล์ใหม่จะแทนที่รูปเดิม:</div>`;
+      html += existingUrls.map((u, i) => `<a href="${u}" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-image me-1"></i>รูปเดิม ${i + 1}</a>`).join('');
+    }
+      if (limited.length) {
+      html += `<div class="w-100 text-success mt-1">รูปที่เลือกใหม่ (${limited.length} รูป):</div>`;
+      limited.forEach(f => {
+      html += `<span class="badge bg-light text-dark border">${f.name}</span>`;
+      });
+    }
+      preview.innerHTML = html;
+  }
+
     function openEditSupportSiteModal(rowNumber) {
       if (!requireAdmin()) return;
       const r = allRecords.find(i => i.rowNumber === rowNumber); if (!r) return;
@@ -1443,12 +1481,15 @@
       document.getElementById('ssCoordinates').value = r.supportCoords || '';
       const rad = document.querySelector(`input[name="ssLinkage"][value="${r.supportLinkage||'ไม่มีความเชื่อมโยง'}"]`); if (rad) rad.checked = true;
       document.getElementById('ssNotes').value = String(r.details||'').replace(/^\[(ความเชื่อมโยงยาเสพติด|ความเชื่อมโยงความมั่นคง|ไม่มีความเชื่อมโยง)\]\s*/, '').trim();
-      document.getElementById('ssCurrentImagePreview').innerHTML = r.imageUrl ? `<a href="${r.imageUrl}" target="_blank">ดูรูปภาพเดิม</a>` : '';
+      const urls = parseImageUrls(r.imageUrl);
+      document.getElementById('ssCurrentImagePreview').innerHTML = urls.length
+      ? urls.map((u, i) => `<a href="${u}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-image me-1"></i>รูปที่ ${i + 1}</a>`).join('')
+      : '';
       document.getElementById('ssUnitName').value = r.supportUnit || 'ชป.เอราวัณ ชุดที่ 1';
       supportSiteModalInstance.show();
     }
 
-    function submitSupportSite() {
+    async function submitSupportSite() {
       if (!requireAdmin()) return;
       const date = document.getElementById('ssDate').value;
       const location = document.getElementById('ssLocation').value.trim();
@@ -1456,37 +1497,42 @@
       const linkage = document.querySelector('input[name="ssLinkage"]:checked')?.value || 'ไม่มีความเชื่อมโยง';
 
       const payload = {
-        rowNumber: String(document.getElementById('ssEditRowNumber')?.value || ''),
-        existingImageUrl: String(document.getElementById('ssExistingImageUrl')?.value || ''),
-        date: String(date || ''),
-        time: String(document.getElementById('ssTime')?.value || ''),
-        location: String(location || ''),
-        coordinates: String(document.getElementById('ssCoordinates')?.value || '').trim(),
-        linkage: String(linkage || 'ไม่มีความเชื่อมโยง'),
-        notes: String(document.getElementById('ssNotes')?.value || '').trim(),
-        unitName: String(document.getElementById('ssUnitName')?.value || 'ชป.เอราวัณ ชุดที่ 1'),
-        imageBase64: '',
-        imageName: '',
-        imageMimeType: ''
-      };
+      rowNumber: String(document.getElementById('ssEditRowNumber')?.value || ''),
+      existingImageUrl: String(document.getElementById('ssExistingImageUrl')?.value || ''),
+      date: String(date || ''),
+      time: String(document.getElementById('ssTime')?.value || ''),
+      location: String(location || ''),
+      coordinates: String(document.getElementById('ssCoordinates')?.value || '').trim(),
+      linkage: String(linkage || 'ไม่มีความเชื่อมโยง'),
+      notes: String(document.getElementById('ssNotes')?.value || '').trim(),
+      unitName: String(document.getElementById('ssUnitName')?.value || 'ชป.เอราวัณ ชุดที่ 1'),
+      images: []
+    };
 
       const fi = document.getElementById('ssImageFile');
-      if (fi && fi.files && fi.files[0]) {
-        showLoading('กำลังย่อรูปและบันทึก...');
-        compressImageFile(fi.files[0]).then(res => {
-          payload.imageBase64 = res.base64;
-          payload.imageName = res.name;
-          payload.imageMimeType = res.mimeType;
-          sendSupportSiteToBackend(payload);
-        }).catch(() => {
-          hideLoading();
-          alert('ไม่สามารถประมวลผลรูปภาพได้');
+      const files = fi && fi.files ? Array.from(fi.files).slice(0, 4) : [];
+
+      if (files.length > 0) {
+      showLoading(`กำลังย่อรูป (${files.length} รูป) และบันทึก...`);
+      try {
+      for (const file of files) {
+        const compressed = await compressImageFile(file);
+        payload.images.push({
+          base64: compressed.base64,
+          name: compressed.name,
+          mimeType: compressed.mimeType
         });
-      } else {
-        showLoading('กำลังบันทึก...');
-        sendSupportSiteToBackend(payload);
       }
+      sendSupportSiteToBackend(payload);
+    } catch (err) {
+      hideLoading();
+      alert('ไม่สามารถประมวลผลรูปภาพได้: ' + (err?.message || err));
     }
+      } else {
+      showLoading('กำลังบันทึก...');
+      sendSupportSiteToBackend(payload);
+      }
+}
 
     function sendSupportSiteToBackend(payload) {
       callApi('saveSupportSiteRecord', { payload, auth: currentAuth })
