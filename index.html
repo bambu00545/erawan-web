@@ -1229,10 +1229,16 @@
       };
       const sdCounts = [0, 0, 0, 0, 0, 0];
 
+      // 1. นับของกลางจากชีทข้อมูลดิบ
       rawOnlyList.forEach(r => {
         drugs += (Number(r.drugsQty) || 0);
         guns += (Number(r.gunQty) || 0);
         vehicles += (Number(r.vehicleQty) || 0);
+      });
+
+      // 2. นับประเภทการปฏิบัติและพื้นที่ตำบล โดยรวมข้อมูล Support Site ที่บันทึกเพิ่มจากแท็บ 3 ด้วย
+      const opsForSummary = scoped.filter(r => r.sourceSheet === 'raw' || r.sourceSheet === 'support');
+      opsForSummary.forEach(r => {
         const op = r.operation || 'ไม่ระบุ';
         opCounts[op] = (opCounts[op] || 0) + 1;
         const idx = detectSubdistrictIndex(r);
@@ -1248,12 +1254,12 @@
         if (cats.includes('อาวุธ')) offenseCounts['5. ความผิดอาวุธ']++;
       });
 
-      document.getElementById('kpiTotalOps').innerText = rawOnlyList.length.toLocaleString();
+      document.getElementById('kpiTotalOps').innerText = opsForSummary.length.toLocaleString();
       document.getElementById('kpiTotalArrests').innerText = arrestList.length.toLocaleString();
       document.getElementById('kpiTotalDrugs').innerText = drugs.toLocaleString();
       document.getElementById('kpiTotalGuns').innerText = guns.toLocaleString();
       document.getElementById('kpiTotalVehicles').innerText = vehicles.toLocaleString();
-      document.getElementById('badgeOpsSumTotal').innerText = `รวม ${rawOnlyList.length.toLocaleString()} ครั้ง`;
+      document.getElementById('badgeOpsSumTotal').innerText = `รวม ${opsForSummary.length.toLocaleString()} ครั้ง`;
       document.getElementById('badgeOffenseSumTotal').innerText = `จับกุม ${arrestList.length.toLocaleString()} ราย`;
       document.getElementById('badgeArrestCount').innerText = arrestList.length;
       document.getElementById('badgeSupportCount').innerText = supportTabAllList.length;
