@@ -579,19 +579,19 @@
                   <option value="ชป.เอราวัณ ชุดที่ 3">ชป.เอราวัณ ชุดที่ 3</option>
                   <option value="หน่วยอื่น / ร่วมปฏิบัติ">หน่วยอื่น / ร่วมปฏิบัติ</option>
                 </select>
-                | </div>
-                   <div class="col-md-6">
-                      <label class="form-label fw-bold">ประเภทข้อมูล <span class="text-danger">*</span></label>
-                      <div class="d-flex gap-3 pt-1">
-                |       <div class="form-check">
-                |         <input class="form-check-input" type="radio" name="ssDataType" id="ssTypePlace" value="สถานที่" checked>
-                |         <label class="form-check-label fw-semibold" for="ssTypePlace"><i class="fa-solid fa-location-dot text-primary me-1"></i>สถานที่</label>
-                |       </div>
-                |       <div class="form-check">
-                |         <input class="form-check-input" type="radio" name="ssDataType" id="ssTypePerson" value="บุคคล">
-                |         <label class="form-check-label fw-semibold" for="ssTypePerson"><i class="fa-solid fa-user text-info me-1"></i>บุคคล</label>
-                |       </div>
-                |     </div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">ประเภทข้อมูล <span class="text-danger">*</span></label>
+                <div class="d-flex gap-3 pt-1">
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="ssDataType" id="ssTypePlace" value="สถานที่" checked>
+                    <label class="form-check-label fw-semibold" for="ssTypePlace"><i class="fa-solid fa-location-dot text-primary me-1"></i>สถานที่</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="ssDataType" id="ssTypePerson" value="บุคคล">
+                    <label class="form-check-label fw-semibold" for="ssTypePerson"><i class="fa-solid fa-user text-info me-1"></i>บุคคล</label>
+                  </div>
+                </div>
               </div>
               <div class="col-12">
                 <label class="form-label fw-bold">เลือกลักษณะความเชื่อมโยง <span class="text-danger">*</span></label>
@@ -1583,17 +1583,16 @@
       document.getElementById('ssLocation').value = (r.location||'').replace(/\(พิกัด:\s*[^)]+\)/g,'').trim();
       document.getElementById('ssCoordinates').value = r.supportCoords || '';
       const rad = document.querySelector(`input[name="ssLinkage"][value="${r.supportLinkage||'ไม่มีความเชื่อมโยง'}"]`); if (rad) rad.checked = true;
-      document.getElementById('ssNotes').value = String(r.details||'').replace(/^\[(ความเชื่อมโยงยาเสพติด|ความเชื่อมโยงความมั่นคง|ไม่มีความเชื่อมโยง)\]\s*/, '').trim();
-      const urls = parseImageUrls(r.imageUrl);
-      document.getElementById('ssCurrentImagePreview').innerHTML = urls.length
-      ? urls.map((u, i) => `<a href="${u}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-image me-1"></i>รูปที่ ${i + 1}</a>`).join('')
-      : '';
-      document.getElementById('ssUnitName').value = r.supportUnit || 'ชป.เอราวัณ ชุดที่ 1';
-      supportSiteModalInstance.show();
       const dType = getSupportDataType(r);
       const typeRad = document.querySelector(`input[name="ssDataType"][value="${dType}"]`);
       if (typeRad) typeRad.checked = true;
       document.getElementById('ssNotes').value = cleanSupportDetailsText(r.details) === '-' ? '' : cleanSupportDetailsText(r.details);
+      const urls = parseImageUrls(r.imageUrl);
+      document.getElementById('ssCurrentImagePreview').innerHTML = urls.length
+        ? urls.map((u, i) => `<a href="${u}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-image me-1"></i>รูปที่ ${i + 1}</a>`).join('')
+        : '';
+      document.getElementById('ssUnitName').value = r.supportUnit || 'ชป.เอราวัณ ชุดที่ 1';
+      supportSiteModalInstance.show();
     }
 
     async function submitSupportSite() {
@@ -1602,49 +1601,47 @@
       const location = document.getElementById('ssLocation').value.trim();
       if (!date || !location) return alert('กรุณาระบุวันที่และสถานที่');
       const linkage = document.querySelector('input[name="ssLinkage"]:checked')?.value || 'ไม่มีความเชื่อมโยง';
-      
       const dataType = document.querySelector('input[name="ssDataType"]:checked')?.value || 'สถานที่';
       const rawNotes = String(document.getElementById('ssNotes')?.value || '').trim();
 
       const payload = {
-      rowNumber: String(document.getElementById('ssEditRowNumber')?.value || ''),
-      existingImageUrl: String(document.getElementById('ssExistingImageUrl')?.value || ''),
-      date: String(date || ''),
-      time: String(document.getElementById('ssTime')?.value || ''),
-      location: String(location || ''),
-      coordinates: String(document.getElementById('ssCoordinates')?.value || '').trim(),
-      notes: `[ประเภท: ${dataType}] ${rawNotes}`.trim(),
-      linkage: String(linkage || 'ไม่มีความเชื่อมโยง'),
-      dataType: String(dataType || 'สถานที่'),
-      notes: String(document.getElementById('ssNotes')?.value || '').trim(),
-      unitName: String(document.getElementById('ssUnitName')?.value || 'ชป.เอราวัณ ชุดที่ 1'),
-      images: []
-    };
+        rowNumber: String(document.getElementById('ssEditRowNumber')?.value || ''),
+        existingImageUrl: String(document.getElementById('ssExistingImageUrl')?.value || ''),
+        date: String(date || ''),
+        time: String(document.getElementById('ssTime')?.value || ''),
+        location: String(location || ''),
+        coordinates: String(document.getElementById('ssCoordinates')?.value || '').trim(),
+        linkage: String(linkage || 'ไม่มีความเชื่อมโยง'),
+        dataType: String(dataType || 'สถานที่'),
+        notes: `[ประเภท: ${dataType}] ${rawNotes}`.trim(),
+        unitName: String(document.getElementById('ssUnitName')?.value || 'ชป.เอราวัณ ชุดที่ 1'),
+        images: []
+      };
 
       const fi = document.getElementById('ssImageFile');
       const files = fi && fi.files ? Array.from(fi.files).slice(0, 4) : [];
 
       if (files.length > 0) {
-      showLoading(`กำลังย่อรูป (${files.length} รูป) และบันทึก...`);
-      try {
-      for (const file of files) {
-        const compressed = await compressImageFile(file);
-        payload.images.push({
-          base64: compressed.base64,
-          name: compressed.name,
-          mimeType: compressed.mimeType
-        });
-      }
-      sendSupportSiteToBackend(payload);
-    } catch (err) {
-      hideLoading();
-      alert('ไม่สามารถประมวลผลรูปภาพได้: ' + (err?.message || err));
-    }
+        showLoading(`กำลังย่อรูป (${files.length} รูป) และบันทึก...`);
+        try {
+          for (const file of files) {
+            const compressed = await compressImageFile(file);
+            payload.images.push({
+              base64: compressed.base64,
+              name: compressed.name,
+              mimeType: compressed.mimeType
+            });
+          }
+          sendSupportSiteToBackend(payload);
+        } catch (err) {
+          hideLoading();
+          alert('ไม่สามารถประมวลผลรูปภาพได้: ' + (err?.message || err));
+        }
       } else {
-      showLoading('กำลังบันทึก...');
-      sendSupportSiteToBackend(payload);
+        showLoading('กำลังบันทึก...');
+        sendSupportSiteToBackend(payload);
       }
-}
+    }
 
     function sendSupportSiteToBackend(payload) {
       callApi('saveSupportSiteRecord', { payload, auth: currentAuth })
