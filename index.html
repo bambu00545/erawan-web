@@ -323,16 +323,27 @@
         </div>
         <div class="card shadow-sm border-0">
           <div class="card-header bg-white py-3">
+            <div class="row g-2 align-items-center mb-2">
+              <div class="col-md-8">
+                <h6 class="mb-0 fw-bold text-dark">
+                  <i class="fa-solid fa-map-pin text-primary me-2"></i>บันทึกข้อมูลการตรวจพื้นที่ (Support Site)
+                </h6>
+              </div>
+              <div class="col-md-4 text-md-end">
+                <button class="btn btn-gold btn-sm px-3 fw-bold admin-only-action d-none" onclick="openSupportSiteModal()">
+                  <i class="fa-solid fa-plus me-1"></i> บันทึก Support Site
+                </button>
+              </div>
+            </div>
             <div class="row g-2 align-items-center">
-              <div class="col-lg-4"><h6 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-map-pin text-primary me-2"></i>บันทึกข้อมูลการตรวจพื้นที่ (Support Site)</h6></div>
-              <div class="col-md-4 col-lg-3">
-                  <div class="col-md-3 col-lg-2">
+              <div class="col-6 col-md-3">
                 <select id="supportTypeFilter" class="form-select form-select-sm fw-semibold" onchange="renderSupportSiteTable(); renderSupportSiteMap();">
                   <option value="ALL">ทุกประเภท</option>
                   <option value="สถานที่">📍 สถานที่</option>
                   <option value="บุคคล">👤 บุคคล</option>
                 </select>
-              </div>  
+              </div>
+              <div class="col-6 col-md-4">
                 <select id="supportLinkageFilter" class="form-select form-select-sm fw-semibold" onchange="renderSupportSiteTable()">
                   <option value="ALL">แสดงทุกความเชื่อมโยง (ทั้งหมด)</option>
                   <option value="ความเชื่อมโยงยาเสพติด">1. ความเชื่อมโยงยาเสพติด</option>
@@ -340,11 +351,11 @@
                   <option value="ไม่มีความเชื่อมโยง">3. ไม่มีความเชื่อมโยง</option>
                 </select>
               </div>
-              <div class="col-md-4 col-lg-3"><input type="text" id="supportSearchInput" class="form-control form-control-sm" placeholder="ค้นหาสถานที่ / พิกัด / รายละเอียด..." onkeyup="renderSupportSiteTable()"></div>
-              <div class="col-md-4 col-lg-2 text-md-end"><button class="btn btn-gold btn-sm w-100 fw-bold admin-only-action d-none" onclick="openSupportSiteModal()"><i class="fa-solid fa-plus me-1"></i> บันทึก Support Site</button></div>
+              <div class="col-12 col-md-5">
+                <input type="text" id="supportSearchInput" class="form-control form-control-sm" placeholder="ค้นหาสถานที่ / พิกัด / รายละเอียด..." onkeyup="renderSupportSiteTable()">
+              </div>
             </div>
           </div>
-          <div class="card-body p-0">
             <div class="table-responsive">
               <table class="table table-hover table-striped table-navy align-middle mb-0">
                 <thead><tr><th style="width: 50px;">#</th><th>วันที่</th><th>เวลา</th><th>สถานที่และพิกัด</th><th>ลักษณะความเชื่อมโยง</th><th>รายละเอียดเพิ่มเติม</th><th class="text-center">รูปภาพ</th><th class="text-center admin-only-action d-none">จัดการ</th></tr></thead>
