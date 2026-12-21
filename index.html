@@ -1658,6 +1658,11 @@
             refreshFilteredViews();
             if (typeof renderSupportSiteMap === 'function') renderSupportSiteMap();
             setSyncPill('บันทึก Support Site สำเร็จ');
+            saveToLocalCache({
+            records: allRecords,
+            memberData: { members: memberList, dutyLogs: dutyLogs, squadOrder: squadOrderList },
+            villageLeaders: villageLeadersData
+            });
           } else {
             alert('บันทึกไม่สำเร็จ: ' + (res?.error || 'ไม่ได้รับข้อมูลตอบกลับจากระบบ'));
           }
