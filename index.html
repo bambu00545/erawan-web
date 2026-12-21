@@ -326,6 +326,13 @@
             <div class="row g-2 align-items-center">
               <div class="col-lg-4"><h6 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-map-pin text-primary me-2"></i>บันทึกข้อมูลการตรวจพื้นที่ (Support Site)</h6></div>
               <div class="col-md-4 col-lg-3">
+                  <div class="col-md-3 col-lg-2">
+                <select id="supportTypeFilter" class="form-select form-select-sm fw-semibold" onchange="renderSupportSiteTable(); renderSupportSiteMap();">
+                  <option value="ALL">ทุกประเภท</option>
+                  <option value="สถานที่">📍 สถานที่</option>
+                  <option value="บุคคล">👤 บุคคล</option>
+                </select>
+              </div>  
                 <select id="supportLinkageFilter" class="form-select form-select-sm fw-semibold" onchange="renderSupportSiteTable()">
                   <option value="ALL">แสดงทุกความเชื่อมโยง (ทั้งหมด)</option>
                   <option value="ความเชื่อมโยงยาเสพติด">1. ความเชื่อมโยงยาเสพติด</option>
@@ -561,6 +568,19 @@
                   <option value="ชป.เอราวัณ ชุดที่ 3">ชป.เอราวัณ ชุดที่ 3</option>
                   <option value="หน่วยอื่น / ร่วมปฏิบัติ">หน่วยอื่น / ร่วมปฏิบัติ</option>
                 </select>
+                | </div>
+                   <div class="col-md-6">
+                      <label class="form-label fw-bold">ประเภทข้อมูล <span class="text-danger">*</span></label>
+                      <div class="d-flex gap-3 pt-1">
+                |       <div class="form-check">
+                |         <input class="form-check-input" type="radio" name="ssDataType" id="ssTypePlace" value="สถานที่" checked>
+                |         <label class="form-check-label fw-semibold" for="ssTypePlace"><i class="fa-solid fa-location-dot text-primary me-1"></i>สถานที่</label>
+                |       </div>
+                |       <div class="form-check">
+                |         <input class="form-check-input" type="radio" name="ssDataType" id="ssTypePerson" value="บุคคล">
+                |         <label class="form-check-label fw-semibold" for="ssTypePerson"><i class="fa-solid fa-user text-info me-1"></i>บุคคล</label>
+                |       </div>
+                |     </div>
               </div>
               <div class="col-12">
                 <label class="form-label fw-bold">เลือกลักษณะความเชื่อมโยง <span class="text-danger">*</span></label>
@@ -1305,27 +1325,57 @@
 
     function renderSupportSiteTable() {
       const supportAll = getFilteredRecordsByDate().filter(r => r.isSupportSite);
-      let d=0, s=0, n=0; supportAll.forEach(r => { if (r.supportLinkage==='ความเชื่อมโยงยาเสพติด') d++; else if (r.supportLinkage==='ความเชื่อมโยงความมั่นคง') s++; else n++; });
+      let d=0, s=0, n=0;
+      supportAll.forEach(r => {
+        if (r.supportLinkage==='ความเชื่อมโยงยาเสพติด') d++;
+        else if (r.supportLinkage==='ความเชื่อมโยงความมั่นคง') s++;
+        else n++;
+      });
       document.getElementById('kpiSupportTotal').innerText = supportAll.length.toLocaleString();
       document.getElementById('kpiSupportDrugs').innerText = d.toLocaleString();
       document.getElementById('kpiSupportSecurity').innerText = s.toLocaleString();
       document.getElementById('kpiSupportNone').innerText = n.toLocaleString();
 
+      const typeFilter = document.getElementById('supportTypeFilter')?.value || 'ALL';
       const linkFilter = document.getElementById('supportLinkageFilter').value;
       const kw = document.getElementById('supportSearchInput').value.toLowerCase().trim();
-      const filtered = supportAll.filter(r => (linkFilter==='ALL' || (r.supportLinkage||'ไม่มีความเชื่อมโยง')===linkFilter) && (!kw || `${r.location} ${r.details} ${r.supportLinkage}`.toLowerCase().includes(kw)));
+
+      const filtered = supportAll.filter(r =>
+        (typeFilter === 'ALL' || getSupportDataType(r) === typeFilter) &&
+        (linkFilter === 'ALL' || (r.supportLinkage || 'ไม่มีความเชื่อมโยง') === linkFilter) &&
+        (!kw || `${r.location} ${r.details} ${r.supportLinkage}`.toLowerCase().includes(kw))
+      );
+
       const tbody = document.getElementById('supportSiteTableBody');
-      if (!filtered.length) { tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">ไม่พบข้อมูล Support Site</td></tr>'; return; }
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">ไม่พบข้อมูล Support Site</td></tr>';
+        return;
+      }
+
       const adminCls = isAdminLoggedIn() ? '' : 'd-none';
       tbody.innerHTML = filtered.map((r, i) => {
-        const badge = r.supportLinkage==='ความเชื่อมโยงยาเสพติด' ? `<span class="badge bg-warning text-dark">ความเชื่อมโยงยาเสพติด</span>` : r.supportLinkage==='ความเชื่อมโยงความมั่นคง' ? `<span class="badge bg-danger">ความเชื่อมโยงความมั่นคง</span>` : `<span class="badge bg-success">ไม่มีความเชื่อมโยง</span>`;
-        const cleanNote = String(r.details||'').replace(/^\[(ความเชื่อมโยงยาเสพติด|ความเชื่อมโยงความมั่นคง|ไม่มีความเชื่อมโยง)\]\s*/, '').trim() || '-';
-        const mapBtn = r.supportCoords ? ` <a href="https://maps.google.com/?q=${encodeURIComponent(r.supportCoords)}" target="_blank" class="badge bg-primary text-decoration-none ms-1"><i class="fa-solid fa-map-pin"></i> แผนที่</a>` : '';
+        const dType = getSupportDataType(r);
+        const typeBadge = dType === 'บุคคล'
+          ? `<span class="badge bg-info text-dark me-1"><i class="fa-solid fa-user me-1"></i>บุคคล</span>`
+          : `<span class="badge bg-secondary me-1"><i class="fa-solid fa-location-dot me-1"></i>สถานที่</span>`;
+
+        const badge = r.supportLinkage==='ความเชื่อมโยงยาเสพติด'
+          ? `<span class="badge bg-warning text-dark">ความเชื่อมโยงยาเสพติด</span>`
+          : r.supportLinkage==='ความเชื่อมโยงความมั่นคง'
+            ? `<span class="badge bg-danger">ความเชื่อมโยงความมั่นคง</span>`
+            : `<span class="badge bg-success">ไม่มีความเชื่อมโยง</span>`;
+
+        const cleanNote = cleanSupportDetailsText(r.details);
+        const mapBtn = r.supportCoords
+          ? ` <a href="https://maps.google.com/?q=${encodeURIComponent(r.supportCoords)}" target="_blank" class="badge bg-primary text-decoration-none ms-1"><i class="fa-solid fa-map-pin"></i> แผนที่</a>`
+          : '';
+
         const imgUrls = parseImageUrls(r.imageUrl);
         const imgBtns = imgUrls.length
           ? imgUrls.map((u, idx) => `<a href="${u}" target="_blank" class="btn btn-sm btn-outline-primary me-1 mb-1" title="ดูรูปที่ ${idx + 1}"><i class="fa-solid fa-image"></i>${imgUrls.length > 1 ? ` ${idx + 1}` : ''}</a>`).join('')
           : '-';
-        return `<tr><td>${i+1}</td><td class="text-nowrap">${r.dateDisplay}</td><td class="text-nowrap">${formatTimeDisplay(r.time)} น.</td><td>${r.location||'-'}${mapBtn}</td><td>${badge}</td><td><small>${cleanNote}</small></td><td class="text-center">${imgBtns}</td><td class="text-center text-nowrap admin-only-action ${adminCls}"><button class="btn btn-sm btn-warning me-1" onclick="openEditSupportSiteModal(${r.rowNumber})"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-danger" onclick="confirmDelete(${r.rowNumber})"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+
+        return `<tr><td>${i+1}</td><td class="text-nowrap">${r.dateDisplay}</td><td class="text-nowrap">${formatTimeDisplay(r.time)} น.</td><td>${typeBadge}${r.location||'-'}${mapBtn}</td><td>${badge}</td><td><small>${cleanNote}</small></td><td class="text-center">${imgBtns}</td><td class="text-center text-nowrap admin-only-action ${adminCls}"><button class="btn btn-sm btn-warning me-1" onclick="openEditSupportSiteModal(${r.rowNumber})"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-danger" onclick="confirmDelete(${r.rowNumber})"><i class="fa-solid fa-trash"></i></button></td></tr>`;
       }).join('');
     }
 
@@ -1369,11 +1419,13 @@
              <span><i class="fa-solid fa-circle me-1" style="color:#16a34a"></i>ไม่มีความเชื่อมโยง</span>`;
       }
 
+      const typeFilter = document.getElementById('supportTypeFilter')?.value || 'ALL';
       const linkFilter = document.getElementById('supportLinkageFilter').value;
       const kw = document.getElementById('supportSearchInput').value.toLowerCase().trim();
       const list = getFilteredRecordsByDate().filter(r =>
         r.isSupportSite &&
         r.supportCoords &&
+        (typeFilter === 'ALL' || getSupportDataType(r) === typeFilter) &&
         (linkFilter === 'ALL' || (r.supportLinkage || 'ไม่มีความเชื่อมโยง') === linkFilter) &&
         (!kw || `${r.location} ${r.details} ${r.supportLinkage} ${r.supportUnit || ''}`.toLowerCase().includes(kw))
       );
@@ -1394,15 +1446,34 @@
           fillOpacity: 0.9
         });
 
-        const cleanNote = String(r.details || '').replace(/^\[(ความเชื่อมโยงยาเสพติด|ความเชื่อมโยงความมั่นคง|ไม่มีความเชื่อมโยง)\]\s*/, '').trim() || '-';
+        const dType = getSupportDataType(r);
+        const typeBadge = dType === 'บุคคล'
+          ? `<span class="badge bg-info text-dark ms-1">บุคคล</span>`
+          : `<span class="badge bg-secondary ms-1">สถานที่</span>`;
+        const cleanNote = cleanSupportDetailsText(r.details);
+
+        const imgUrls = parseImageUrls(r.imageUrl);
+        const galleryHtml = imgUrls.length > 0
+          ? `<div class="d-flex flex-wrap gap-1 my-2">
+              ${imgUrls.map((u, idx) => `
+                <a href="${u}" target="_blank" title="คลิกดูรูปเต็มรูปที่ ${idx + 1}" style="flex: 1 1 45%; max-width: 48%;">
+                  <img src="${getDriveThumbnailUrl(u)}" alt="รูปที่ ${idx + 1}"
+                    style="width: 100%; height: 75px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1;"
+                    onerror="this.style.display='none'">
+                </a>
+              `).join('')}
+            </div>`
+          : '';
+
         marker.bindPopup(`
-          <div style="font-family:'Sarabun',sans-serif; min-width:210px;">
-            <div class="fw-bold text-primary mb-1">${r.location || '-'}</div>
+          <div style="font-family:'Sarabun',sans-serif; min-width:230px; max-width:280px;">
+            <div class="fw-bold text-primary mb-1">${r.location || '-'} ${typeBadge}</div>
             <div><b>วันที่:</b> ${r.dateDisplay} (${formatTimeDisplay(r.time)} น.)</div>
             <div><b>ชุด/หน่วย:</b> ${r.supportUnit || 'ชป.เอราวัณ'}</div>
             <div><b>ความเชื่อมโยง:</b> <span style="color:${color}; font-weight:700;">${r.supportLinkage || '-'}</span></div>
-            <div class="mb-2"><b>รายละเอียด:</b> ${cleanNote}</div>
-            <a href="https://maps.google.com/?q=${lat},${lng}" target="_blank" class="btn btn-sm btn-primary text-white w-100 py-1">
+            <div class="mb-1"><b>รายละเอียด:</b> ${cleanNote}</div>
+            ${galleryHtml}
+            <a href="https://maps.google.com/?q=${lat},${lng}" target="_blank" class="btn btn-sm btn-primary text-white w-100 py-1 mt-1">
               เปิดนำทาง Google Maps
             </a>
           </div>
@@ -1440,13 +1511,28 @@
       supportSiteModalInstance.show();
     }
 
-    function parseImageUrls(rawUrl) {
-      if (!rawUrl) return [];
-      return String(rawUrl)
-      .split(',')
-      .map(u => u.trim())
-      .filter(u => u.startsWith('http'));
-    }
+    function getDriveThumbnailUrl(url) {
+      if (!url) return '';
+      const match = String(url).match(/\/d\/([a-zA-Z0-9_-]+)/) || String(url).match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) {
+      return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w400`;
+        }
+      return url;
+}
+
+    function getSupportDataType(record) {
+      const details = String(record.details || '');
+      if (details.includes('[ประเภท: บุคคล]')) return 'บุคคล';
+      if (details.includes('[ประเภท: สถานที่]')) return 'สถานที่';
+      return 'สถานที่'; // ค่าเริ่มต้นสำหรับข้อมูลเก่า
+      }
+
+      function cleanSupportDetailsText(details) {
+       return String(details || '')
+      .replace(/^\[(ความเชื่อมโยงยาเสพติด|ความเชื่อมโยงความมั่นคง|ไม่มีความเชื่อมโยง)\]\s*/, '')
+      .replace(/\[ประเภท:\s*(บุคคล|สถานที่)\]\s*/g, '')
+      .trim() || '-';
+      }
 
     function previewSupportImages(input) {
       const preview = document.getElementById('ssCurrentImagePreview');
@@ -1487,6 +1573,10 @@
       : '';
       document.getElementById('ssUnitName').value = r.supportUnit || 'ชป.เอราวัณ ชุดที่ 1';
       supportSiteModalInstance.show();
+      const dType = getSupportDataType(r);
+      const typeRad = document.querySelector(`input[name="ssDataType"][value="${dType}"]`);
+      if (typeRad) typeRad.checked = true;
+      document.getElementById('ssNotes').value = cleanSupportDetailsText(r.details) === '-' ? '' : cleanSupportDetailsText(r.details);
     }
 
     async function submitSupportSite() {
@@ -1495,6 +1585,9 @@
       const location = document.getElementById('ssLocation').value.trim();
       if (!date || !location) return alert('กรุณาระบุวันที่และสถานที่');
       const linkage = document.querySelector('input[name="ssLinkage"]:checked')?.value || 'ไม่มีความเชื่อมโยง';
+      
+      const dataType = document.querySelector('input[name="ssDataType"]:checked')?.value || 'สถานที่';
+      const rawNotes = String(document.getElementById('ssNotes')?.value || '').trim();
 
       const payload = {
       rowNumber: String(document.getElementById('ssEditRowNumber')?.value || ''),
@@ -1503,7 +1596,9 @@
       time: String(document.getElementById('ssTime')?.value || ''),
       location: String(location || ''),
       coordinates: String(document.getElementById('ssCoordinates')?.value || '').trim(),
+      notes: `[ประเภท: ${dataType}] ${rawNotes}`.trim(),
       linkage: String(linkage || 'ไม่มีความเชื่อมโยง'),
+      dataType: String(dataType || 'สถานที่'),
       notes: String(document.getElementById('ssNotes')?.value || '').trim(),
       unitName: String(document.getElementById('ssUnitName')?.value || 'ชป.เอราวัณ ชุดที่ 1'),
       images: []
